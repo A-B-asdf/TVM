@@ -1,3 +1,33 @@
 Arithmetic {
-    // write rules here
+    Expr = AddSub
+
+    AddSub
+        = MulDiv (addSubOp MulDiv)*
+
+    addSubOp
+        = "+" | "-"
+
+    MulDiv
+        = Unary (mulDivOp Unary)*
+
+    mulDivOp
+        = "*" | "/"
+
+    Unary
+        = "-" Unary  --neg
+        | Primary
+
+    Primary
+        = number
+        | variable
+        | "(" AddSub ")"  --paren
+
+    number
+        = digit digit*
+
+    variable
+        = letter (letter | digit)*
+
+    _ 
+        = space*
 }
