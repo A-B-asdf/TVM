@@ -5,6 +5,8 @@ describe('testing addition and multiplication printing', () => {
 
     test("Number prints to itself", 3, parseAndPrint, "42", "42");
     test("Addition is properly spaced", 3, parseAndPrint, "35 + 7", "35+7");
+    test("asdf1", 3, parseAndPrint, "1 + 2 + 3 + 4", "1+2+3+4");
+    test("asdf1", 3, parseAndPrint, "1 + 2 - (3 + 4)", "1+2-(3+4)");
     test("Extra spaces are removed", 4, parseAndPrint, "35 + 7", "  35 +7");
     test("Tabs are removed from the addition", 4, parseAndPrint, "7 + 35", "7\t+35");
     test("Newlines are removed from the addition", 4, parseAndPrint, "35 + 7", `

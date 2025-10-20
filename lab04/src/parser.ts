@@ -28,7 +28,7 @@ export const getExprAst: ArithmeticActionDict<Expr> = {
                 op,
                 left: result,
                 right,
-        };
+            };
         }
         return result;
     },
