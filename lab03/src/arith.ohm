@@ -1,5 +1,4 @@
 Arithmetic {
-    Expr = AddSub
 
     AddSub
         = MulDiv (addSubOp MulDiv)*

@@ -16,6 +16,13 @@ export class SyntaxError extends Error {
     }
 }
 
+export class DivBy0Error extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "Division by zero";
+    }
+}
+
 export function parse(content: string): MatchResult {
     const match = grammar.match(content);
     if (match.failed()) {
