@@ -59,7 +59,7 @@ export function deriveRaw(e: Expr, varName: string): Expr {
                     };
                     
                 case '/':
-                    // Правило частного: (u/v)' = (u'v - uv') / v²
+                    // (u/v)' = (u'v - uv') / v^2
                     return {
                         type: 'binary',
                         op: '/',
@@ -91,31 +91,49 @@ export function deriveRaw(e: Expr, varName: string): Expr {
 }
 
 function simplify(e: Expr): Expr {
-    switch (e.type) {
-        case 'const':
-        case 'var':
-            return e;
-            
-        case 'neg':
-            const simplifiedArg = simplify(e.argument);
-            
-            // Правило: --x = x
-            if (simplifiedArg.type === 'neg') {
-                return simplifiedArg.argument;
-            }
-            
-            // Если аргумент константа, вычисляем значение
-            if (simplifiedArg.type === 'const') {
-                return { type: 'const', value: -simplifiedArg.value };
-            }
-            
-            return { type: 'neg', argument: simplifiedArg };
-            
+    switch (e.type) {            
         case 'binary':
             const left = simplify(e.left);
             const right = simplify(e.right);
             
             switch (e.op) {
+                    
+                case '*':
+                    // x * 0 = 0 * x = 0
+                    if (isZero(left) || isZero(right)) {
+                        return { type: 'const', value: 0 };
+                    }
+                    
+                    // x * 1 = 1 * x = x
+                    if (isOne(left)) return right;
+                    if (isOne(right)) return left;
+                    
+                    // Если оба операнда константы, вычисляем значение
+                    if (left.type === 'const' && right.type === 'const') {
+                        return { type: 'const', value: left.value * right.value };
+                    }
+                    
+                    return { type: 'binary', op: '*', left, right };
+                    
+                case '/':
+                    // x / 1 = x
+                    if (isOne(right)) return left;
+                    
+                    // 0 / x = 0
+                    if (isZero(left)) {
+                        return { type: 'const', value: 0 };
+                    }
+                    
+                    // Если оба операнда константы, вычисляем значение
+                    if (left.type === 'const' && right.type === 'const') {
+                        // Проверка деления на ноль
+                        if (right.value === 0) {
+                            throw new Error("Division by zero");
+                        }
+                        return { type: 'const', value: left.value / right.value };
+                    }
+                    
+                    return { type: 'binary', op: '/', left, right };
                 case '+':
                     // x + 0 = 0 + x = x
                     if (isZero(left)) return right;
@@ -143,44 +161,30 @@ function simplify(e: Expr): Expr {
                     }
                     
                     return { type: 'binary', op: '-', left, right };
-                    
-                case '*':
-                    // x * 0 = 0 * x = 0
-                    if (isZero(left) || isZero(right)) {
-                        return { type: 'const', value: 0 };
-                    }
-                    
-                    // x * 1 = 1 * x = x
-                    if (isOne(left)) return right;
-                    if (isOne(right)) return left;
-                    
-                    // Если оба операнда константы, вычисляем значение
-                    if (left.type === 'const' && right.type === 'const') {
-                        return { type: 'const', value: left.value * right.value };
-                    }
-                    
-                    return { type: 'binary', op: '*', left, right };
-                    
-                case '/':
-                    // x / 1 = x
-                    if (isOne(right)) return left;
-                    
-                    // 0 / x = 0 (при условии, что x ≠ 0)
-                    if (isZero(left)) {
-                        return { type: 'const', value: 0 };
-                    }
-                    
-                    // Если оба операнда константы, вычисляем значение
-                    if (left.type === 'const' && right.type === 'const') {
-                        // Проверка деления на ноль
-                        if (right.value === 0) {
-                            throw new Error("Division by zero");
-                        }
-                        return { type: 'const', value: left.value / right.value };
-                    }
-                    
-                    return { type: 'binary', op: '/', left, right };
             }
+            
+        case 'neg':
+            const simplifiedArg = simplify(e.argument);
+            
+            // --x = x
+            if (simplifiedArg.type === 'neg') {
+                return simplifiedArg.argument;
+            }
+            
+            // calculate const
+            if (simplifiedArg.type === 'const') {
+                return simplify({ type: 'const', value: -simplifiedArg.value });  // another simplify for case -0
+            }
+            
+            return { type: 'neg', argument: simplifiedArg };
+
+        case 'var':
+            return e;
+        case 'const':
+            if (e.value === 0) {  // костыль для -0
+                return { type: 'const', value: 0 };
+            }
+            return e;
     }
 }
 
