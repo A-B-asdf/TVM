@@ -1,6 +1,7 @@
 import { test } from "../../mark";
 
-import { Expr, parseExpr, printExpr } from "../../lab04";
+import { Expr } from "../../lab04";
+import { parseExpr, printExpr } from "../../lab04";
 import { compileAndExecute, getVariables } from "../../lab05";
 
 import { derive } from "../src";
