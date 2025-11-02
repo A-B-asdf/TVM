@@ -1,6 +1,11 @@
 import { Expr } from "../../lab04";
 
 export function derive(e: Expr, varName: string): Expr {
+    const derived = deriveRaw(e, varName);
+    return simplify(derived);
+}
+
+export function deriveRaw(e: Expr, varName: string): Expr {
     switch (e.type) {
         case 'const':
             return { type: 'const', value: 0 };
@@ -81,6 +86,100 @@ export function derive(e: Expr, varName: string): Expr {
                             right: right
                         }
                     };
+            }
+    }
+}
+
+function simplify(e: Expr): Expr {
+    switch (e.type) {
+        case 'const':
+        case 'var':
+            return e;
+            
+        case 'neg':
+            const simplifiedArg = simplify(e.argument);
+            
+            // Правило: --x = x
+            if (simplifiedArg.type === 'neg') {
+                return simplifiedArg.argument;
+            }
+            
+            // Если аргумент константа, вычисляем значение
+            if (simplifiedArg.type === 'const') {
+                return { type: 'const', value: -simplifiedArg.value };
+            }
+            
+            return { type: 'neg', argument: simplifiedArg };
+            
+        case 'binary':
+            const left = simplify(e.left);
+            const right = simplify(e.right);
+            
+            switch (e.op) {
+                case '+':
+                    // x + 0 = 0 + x = x
+                    if (isZero(left)) return right;
+                    if (isZero(right)) return left;
+                    
+                    // Если оба операнда константы, вычисляем значение
+                    if (left.type === 'const' && right.type === 'const') {
+                        return { type: 'const', value: left.value + right.value };
+                    }
+                    
+                    return { type: 'binary', op: '+', left, right };
+                    
+                case '-':
+                    // x - 0 = x
+                    if (isZero(right)) return left;
+                    
+                    // 0 - x = -x
+                    if (isZero(left)) {
+                        return { type: 'neg', argument: right };
+                    }
+                    
+                    // Если оба операнда константы, вычисляем значение
+                    if (left.type === 'const' && right.type === 'const') {
+                        return { type: 'const', value: left.value - right.value };
+                    }
+                    
+                    return { type: 'binary', op: '-', left, right };
+                    
+                case '*':
+                    // x * 0 = 0 * x = 0
+                    if (isZero(left) || isZero(right)) {
+                        return { type: 'const', value: 0 };
+                    }
+                    
+                    // x * 1 = 1 * x = x
+                    if (isOne(left)) return right;
+                    if (isOne(right)) return left;
+                    
+                    // Если оба операнда константы, вычисляем значение
+                    if (left.type === 'const' && right.type === 'const') {
+                        return { type: 'const', value: left.value * right.value };
+                    }
+                    
+                    return { type: 'binary', op: '*', left, right };
+                    
+                case '/':
+                    // x / 1 = x
+                    if (isOne(right)) return left;
+                    
+                    // 0 / x = 0 (при условии, что x ≠ 0)
+                    if (isZero(left)) {
+                        return { type: 'const', value: 0 };
+                    }
+                    
+                    // Если оба операнда константы, вычисляем значение
+                    if (left.type === 'const' && right.type === 'const') {
+                        // Проверка деления на ноль
+                        if (right.value === 0) {
+                            throw new Error("Division by zero");
+                        }
+                        return { type: 'const', value: left.value / right.value };
+                    }
+                    
+                    return { type: 'binary', op: '/', left, right };
             }
     }
 }
