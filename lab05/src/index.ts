@@ -1,6 +1,8 @@
-import { Expr, parseExpr } from "../../lab04";
+import { parseExpr } from "../../lab04/src/parser";
+import { Expr } from "../../lab04/src/ast";
 import { buildFunction, getVariables } from "./compiler";
 import { Fn } from "./emitHelper";
+import { SyntaxError } from "../../lab03";
 
 export async function parseCompileAndExecute(expression: string, ...args: number[]): Promise<number> {
     let expr = parseExpr(expression);
